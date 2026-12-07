@@ -1,14 +1,16 @@
+
 version: "3.9"
+
 services:
   postgres:
     image: postgres:15
     container_name: airflow-products-project-postgres-1
     environment:
-      POSTGRES_USER: airflow
-      POSTGRES_PASSWORD: airflow
-      POSTGRES_DB: airflow
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
     ports:
-      - "5435:5432"  # host:container
+      - "5435:5432"
     volumes:
       - ./data:/opt/airflow/data
 
@@ -20,8 +22,15 @@ services:
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
       AIRFLOW__CORE__EXECUTOR: "LocalExecutor"
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres:5432/airflow
+
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: >-
+        postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+
       AIRFLOW__WEBSERVER__WORKERS: 2
+
+      AIRFLOW_ADMIN_USERNAME: ${AIRFLOW_ADMIN_USERNAME:?Set AIRFLOW_ADMIN_USERNAME in .env}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?Set AIRFLOW_ADMIN_PASSWORD in .env}
+      AIRFLOW_ADMIN_EMAIL: ${AIRFLOW_ADMIN_EMAIL:?Set AIRFLOW_ADMIN_EMAIL in .env}
     volumes:
       - ./dags:/opt/airflow/dags
       - ./logs:/opt/airflow/logs
@@ -30,6 +39,15 @@ services:
     ports:
       - "8080:8080"
     command: >
-      bash -c "airflow db init &&
-               airflow users create --username admin --firstname Darren --lastname Davy --role Admin --email admin@example.com --password learningAirflow12 &&
-               airflow webserver"
+      bash -c "
+        airflow db init &&
+        airflow users list | grep -q \"$${AIRFLOW_ADMIN_USERNAME}\" ||
+        airflow users create
+          --username \"$${AIRFLOW_ADMIN_USERNAME}\"
+          --firstname Admin
+          --lastname User
+          --role Admin
+          --email \"$${AIRFLOW_ADMIN_EMAIL}\"
+          --password \"$${AIRFLOW_ADMIN_PASSWORD}\";
+        airflow webserver
+      "
