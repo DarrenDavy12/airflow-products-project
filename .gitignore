@@ -40,3 +40,11 @@ docker-compose.override.yml
 .DS_Store
 .idea/
 .vscode/
+
+# Local environment secrets
+.env
+.env.*
+
+# Allow the safe template
+!.env.example
+
